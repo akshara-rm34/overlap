@@ -34,6 +34,7 @@ export const COMPANY_NAMES: Record<string, string> = {
 // These accounts are also left out of the funnel numbers.
 export const ADMIN_UIDS: string[] = [
   'ujP3f7wfDfQ7bZ8DAd5QUnXNGRy1', // Akshara
+  'oqQ2jN66Q6crEVtuTNMohg9ym4B4', // Maya
 ];
 
 export const VERIFICATION = {
