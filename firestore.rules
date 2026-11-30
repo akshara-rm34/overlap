@@ -52,7 +52,8 @@ service cloud.firestore {
       return d.keys().hasOnly([
           'displayName', 'participantId', 'city', 'startDate', 'endDate', 'budgetMin', 'budgetMax',
           'bio', 'verified', 'verificationMethod', 'company', 'verifiedAt', 'checklist',
-          'checklistCompletedAt', 'housingStatus', 'variant', 'createdAt', 'updatedAt'])
+          'checklistCompletedAt', 'housingStatus', 'variant', 'createdAt', 'updatedAt',
+          'emailAlerts', 'notifyNewMatches', 'foundHousing'])
         && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 50
         && (!('city' in d) || (d.city is string && d.city.size() <= 60))
         && (!('startDate' in d) || isYmd(d.startDate))
@@ -61,6 +62,9 @@ service cloud.firestore {
         && (!('budgetMax' in d) || (d.budgetMax is number && d.budgetMax >= d.budgetMin && d.budgetMax <= 100000))
         && (!('bio' in d) || (d.bio is string && d.bio.size() <= 280))
         && (!('housingStatus' in d) || d.housingStatus in ['search_together', 'have_place', 'either'])
+        && (!('emailAlerts' in d) || d.emailAlerts is bool)
+        && (!('notifyNewMatches' in d) || d.notifyNewMatches is bool)
+        && (!('foundHousing' in d) || d.foundHousing is bool)
         && validChecklist(d.get('checklist', null));
     }
 
@@ -166,11 +170,35 @@ service cloud.firestore {
             'signup', 'verify_started', 'verify_skipped', 'search', 'feed_left', 'match_shown',
             'profile_view', 'badge_tap', 'locked_message_tap', 'suggestion_shown', 'message_sent',
             'checklist_started', 'checklist_completed', 'code_fallback_shown', 'code_fallback_tap',
-            'verify_reason', 'stay_updated', 'match_rating']
+            'verify_reason', 'stay_updated', 'match_rating', 'found_housing_set',
+            'match_alert_signup', 'email_alerts_set']
         && request.resource.data.props is map
         && request.resource.data.ts == request.time;
     }
 
-    // verificationCodes and anything else: no client access.
+    // ---------- sponsorInquiries: "Contact us" form for employers (Sprint 5) ----------
+
+    // Anyone can send one, signed in or not. Nobody can read them from the app.
+    match /sponsorInquiries/{id} {
+      allow create: if request.resource.data.keys().hasOnly(
+            ['name', 'organization', 'email', 'role', 'interns', 'message', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'organization', 'email', 'role', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.organization is string
+        && request.resource.data.organization.size() > 0
+        && request.resource.data.organization.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.role in ['employer', 'career_center', 'other']
+        && (!('interns' in request.resource.data) || request.resource.data.interns in
+            ['under_10', '10_50', '50_200', 'over_200', 'not_sure'])
+        && (!('message' in request.resource.data) || (request.resource.data.message is string
+            && request.resource.data.message.size() <= 1000))
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // verificationCodes, alertLog, and anything else: no client access.
   }
 }

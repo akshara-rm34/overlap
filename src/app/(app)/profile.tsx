@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,11 +9,16 @@ import { VerifiedPill } from '@/components/VerifiedPill';
 import { signOut } from '@/lib/auth';
 import { QUESTIONS, answerSummary } from '@/lib/checklist';
 import { formatDate } from '@/lib/dates';
-import { housingSummary, useProfile } from '@/lib/profile';
+import { logEvent } from '@/lib/events';
+import { housingSummary, setProfileFlags, useProfile } from '@/lib/profile';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { listOfferLetters } from '@/lib/verification';
 
-const deletedDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const deletedDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
 
 function money(n: number) {
   return `$${n.toLocaleString('en-US')}`;
@@ -37,6 +43,32 @@ function Section({
       </View>
       {children}
     </View>
+  );
+}
+
+function Toggle({
+  label,
+  note,
+  on,
+  onChange,
+}: {
+  label: string;
+  note: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <Pressable
+      onPress={() => onChange(!on)}
+      style={styles.toggle}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}>
+      <Feather name={on ? 'check-square' : 'square'} size={20} color={colors.text} />
+      <View style={styles.toggleText}>
+        <Text style={type.body}>{label}</Text>
+        <Text style={type.small}>{note}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -130,6 +162,28 @@ export default function MyProfile() {
         )}
       </Section>
 
+      <View style={styles.section}>
+        <Text style={[type.h2, styles.settingsTitle]}>Settings</Text>
+        <Toggle
+          label="Email me when someone messages me"
+          note="At most one email per conversation every few hours. Never includes the message."
+          on={profile.emailAlerts !== false}
+          onChange={(on) => {
+            logEvent('email_alerts_set', { emailAlerts: on });
+            setProfileFlags({ emailAlerts: on }).catch(() => {});
+          }}
+        />
+        <Toggle
+          label="I’ve found housing"
+          note="Hides your profile from matches and stops new people from messaging you. Existing chats keep working."
+          on={profile.foundHousing === true}
+          onChange={(on) => {
+            logEvent('found_housing_set', { foundHousing: on });
+            setProfileFlags({ foundHousing: on }).catch(() => {});
+          }}
+        />
+      </View>
+
       {pendingLetters !== null && (
         <Pressable onPress={() => router.push('/admin')} style={styles.footLink}>
           <Text style={type.link}>Review offer letters ({pendingLetters})</Text>
@@ -177,6 +231,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   bio: { marginTop: space.sm },
+  settingsTitle: { marginBottom: space.sm },
+  toggle: { flexDirection: 'row', gap: space.sm, paddingVertical: space.sm },
+  toggleText: { flex: 1, gap: 2 },
   deleted: { marginTop: -space.sm, marginBottom: space.lg },
   footLink: { marginBottom: space.md },
 });

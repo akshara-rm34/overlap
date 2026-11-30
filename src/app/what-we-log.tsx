@@ -42,6 +42,15 @@ const EVENTS: [string, string][] = [
     'You edit your stay',
     'Whether you changed your dates, city, budget, or housing situation. Not the new values.',
   ],
+  [
+    'You turn on "Found housing" or change your email settings',
+    'Which setting you changed and whether it’s on or off.',
+  ],
+  ['You ask to be emailed when a match appears', 'Your city.'],
+  [
+    'We email you',
+    'That an email went out (a new message or a new match). Not the email’s contents.',
+  ],
   ['You start and finish the checklist', 'That it happened. Not your answers.'],
   [
     'The team reviews your offer letter',
@@ -76,7 +85,8 @@ export default function WhatWeLog() {
       <Text style={[type.h2, styles.heading]}>What we never log</Text>
       <Text style={type.body}>
         Your work email is never shown to anyone or saved with these actions. Other people only see
-        your company name. Message text is saved so chat works, but it isn’t part of the study data.
+        your company name, and only once they’ve verified too. Alert emails never include message
+        text. Message text is saved so chat works, but it isn’t part of the study data.
       </Text>
 
       <Text style={[type.h2, styles.heading]}>How we use it</Text>

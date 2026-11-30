@@ -303,6 +303,26 @@ row('  changed dates (events)', [String(dateEdits.length)]);
 row('  people who changed dates', [String(new Set(dateEdits.map((e) => e.uid)).size)]);
 row('  changed city (events)', [String(edits.filter((e) => prop(e, 'cityChanged') === true).length)]);
 
+// ---------- 10. Alerts and housing status ----------
+
+heading('10. Email alerts and "Found housing" (people unless noted)');
+const alertsSent = byName('alert_sent');
+const msgAlerts = alertsSent.filter((e) => prop(e, 'kind') === 'message');
+row('Message emails sent (events)', [String(msgAlerts.length)]);
+// Replied after an email: the recipient sent a message in that conversation after the email.
+const repliedAfterEmail = msgAlerts.filter((a) =>
+  msgs.some((e) => e.uid === a.uid && prop(e, 'convId') === prop(a, 'convId') && tsMs(e) > tsMs(a)),
+).length;
+row('  recipient wrote in that chat afterward', [frac(repliedAfterEmail, msgAlerts.length)]);
+const lastEmailSetting = new Map<string, boolean>();
+for (const e of byName('email_alerts_set')) lastEmailSetting.set(e.uid, prop<boolean>(e, 'emailAlerts'));
+row('Turned message emails off', [String([...lastEmailSetting.values()].filter((v) => !v).length)]);
+row('Signed up for "email me when a match appears"', [String(uidsOf('match_alert_signup').size)]);
+row('  new-match emails sent (events)', [String(alertsSent.filter((e) => prop(e, 'kind') === 'new_match').length)]);
+const lastHousing = new Map<string, boolean>();
+for (const e of byName('found_housing_set')) lastHousing.set(e.uid, prop<boolean>(e, 'foundHousing'));
+row('Marked "Found housing" (currently on)', [String([...lastHousing.values()].filter((v) => v).length)]);
+
 console.log('\nBadge understanding (≤ 1 of 12 unsure) comes from the exit survey.');
 row('Badge taps per profile view (events)', [pct(byName('badge_tap').length, byName('profile_view').length)]);
 

@@ -50,6 +50,10 @@ export type Profile = Partial<Stay> & {
   company: string | null;
   verifiedAt: Timestamp | null;
   variant?: Variant;
+  // Sprint 5. Missing means the default: message emails on, no new-match email, still looking.
+  emailAlerts?: boolean;
+  notifyNewMatches?: boolean;
+  foundHousing?: boolean;
 };
 
 export function accessFor(p: Pick<Profile, 'verified' | 'variant'> | null | undefined): Access {
@@ -166,4 +170,11 @@ export function saveChecklist(checklist: Checklist, alreadyCompleted: boolean) {
     ...(alreadyCompleted ? {} : { checklistCompletedAt: serverTimestamp() }),
     updatedAt: serverTimestamp(),
   });
+}
+
+// On/off settings the user controls from the app.
+export function setProfileFlags(
+  flags: Partial<Pick<Profile, 'emailAlerts' | 'notifyNewMatches' | 'foundHousing'>>,
+) {
+  return updateDoc(myRef(), { ...flags, updatedAt: serverTimestamp() });
 }

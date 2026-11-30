@@ -57,6 +57,12 @@ type EventProps = {
   };
   // Sprint 5. "Was this a good match?" after a two-way conversation.
   match_rating: { convId: string; otherUid: string; rating: MatchRating };
+  // Sprint 5. "Found housing" turned on or off on the profile.
+  found_housing_set: { foundHousing: boolean };
+  // Sprint 5. "Email me when a match appears" tapped on an empty match list.
+  match_alert_signup: { city: string };
+  // Sprint 5. Message emails turned on or off on the profile.
+  email_alerts_set: { emailAlerts: boolean };
 };
 
 // Fixed choices only, so no free text ends up in the study data.
