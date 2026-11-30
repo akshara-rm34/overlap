@@ -14,6 +14,8 @@ const COLLECTIONS = [
   'conversations',
   'events',
   'meta', // A/B group counter
+  'alertLog', // when each message email was last sent
+  'sponsorInquiries', // export these first if you still need them
 ];
 
 if (!flag('yes')) {

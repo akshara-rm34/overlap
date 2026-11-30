@@ -53,3 +53,9 @@ export const MATCHING = {
   fullOverlapShare: 0.8, // full = overlap is at least 80% of the shorter stay
   minPartialDays: 14,
 };
+
+// Email alerts (alerts.ts).
+export const ALERTS = {
+  messageCooldownHours: 6, // at most one message email per conversation in this window
+  appUrl: 'https://overlap-cs4261.web.app',
+};
