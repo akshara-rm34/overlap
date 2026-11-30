@@ -9,6 +9,7 @@ import { CityField } from '@/components/CityField';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { isKnownCity } from '@/lib/cities';
+import { logEvent } from '@/lib/events';
 import { BIO_MAX, HOUSING_OPTIONS, saveStay, useProfile, type HousingStatus } from '@/lib/profile';
 import { colors, space, type } from '@/lib/theme';
 
@@ -54,17 +55,26 @@ export default function StayScreen() {
     }
     setError(null);
     setBusy(true);
+    const stay = {
+      city: city!,
+      startDate: startDate!,
+      endDate: endDate!,
+      budgetMin: parseDollars(budgetMin),
+      budgetMax: parseDollars(budgetMax),
+      housingStatus: housingStatus!,
+      bio: bio.trim(),
+    };
     try {
-      await saveStay({
-        city: city!,
-        startDate: startDate!,
-        endDate: endDate!,
-        budgetMin: parseDollars(budgetMin),
-        budgetMax: parseDollars(budgetMax),
-        housingStatus: housingStatus!,
-        bio: bio.trim(),
-      });
-      if (editing) router.back();
+      await saveStay(stay);
+      if (editing) {
+        logEvent('stay_updated', {
+          datesChanged: stay.startDate !== profile?.startDate || stay.endDate !== profile?.endDate,
+          cityChanged: stay.city !== profile?.city,
+          budgetChanged: stay.budgetMin !== profile?.budgetMin || stay.budgetMax !== profile?.budgetMax,
+          housingChanged: stay.housingStatus !== profile?.housingStatus,
+        });
+        router.back();
+      }
       else router.replace('/checklist');
     } catch {
       setError('Couldn’t save. Please try again.');

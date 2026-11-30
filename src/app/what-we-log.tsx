@@ -9,6 +9,10 @@ const EVENTS: [string, string][] = [
   ['You create an account', 'That it happened, and which version of the app you got (see below).'],
   ['You start verifying', 'Whether you used a work email or an offer letter.'],
   ['You choose to browse before verifying', 'That it happened.'],
+  [
+    'You skip verifying',
+    'Which reason you picked for not verifying, if you picked one. You choose from a list, so there’s no free text.',
+  ],
   ['You finish verifying', 'Which way you verified.'],
   [
     'Your code screen shows "No code yet?"',
@@ -29,6 +33,14 @@ const EVENTS: [string, string][] = [
   [
     'You send a message',
     'Who it was to, the overlap type, whether it started or replied to a conversation, how many messages you’ve sent there, and whether you used the suggested message as-is, edited it, or typed your own. Not the message text.',
+  ],
+  [
+    'You answer "Does this person seem like a good match?"',
+    'Your answer (yes, not sure, or no) and who the conversation is with. The other person never sees it.',
+  ],
+  [
+    'You edit your stay',
+    'Whether you changed your dates, city, budget, or housing situation. Not the new values.',
   ],
   ['You start and finish the checklist', 'That it happened. Not your answers.'],
   [

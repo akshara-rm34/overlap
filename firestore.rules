@@ -165,7 +165,8 @@ service cloud.firestore {
         && request.resource.data.name in [
             'signup', 'verify_started', 'verify_skipped', 'search', 'feed_left', 'match_shown',
             'profile_view', 'badge_tap', 'locked_message_tap', 'suggestion_shown', 'message_sent',
-            'checklist_started', 'checklist_completed', 'code_fallback_shown', 'code_fallback_tap']
+            'checklist_started', 'checklist_completed', 'code_fallback_shown', 'code_fallback_tap',
+            'verify_reason', 'stay_updated', 'match_rating']
         && request.resource.data.props is map
         && request.resource.data.ts == request.time;
     }

@@ -1,6 +1,6 @@
 # Overlap
 
-Sprint 4 learning prototype for CS 4261 (team Roommate Finder). React Native + Expo Router + Firebase.
+Sprint 5 prototype for CS 4261 (team Roommate Finder). React Native + Expo Router + Firebase.
 
 ## Setup
 
@@ -83,7 +83,7 @@ They run against the emulators by default. Add `-- --project <id>` for the real 
 `gcloud auth application-default login` first).
 
 ```bash
-npm run funnel             # Sprint 4 metrics vs. targets, split by A/B group
+npm run funnel             # Sprint 5 metrics vs. targets, split by A/B group
 npm run export-events      # writes exports/events-<date>.csv (git-ignored)
 npm run delete-test-data -- --yes   # after the sprint: deletes every account and all data
 ```
@@ -130,15 +130,19 @@ server when a code is confirmed. The app can only create events (no reads, edits
 | `message_sent` | every message, with `isFirstInConversation`, `isReply`, `messageCount`, and `suggestion` (`unedited`, `edited`, `none`) |
 | `checklist_started` | first checklist answer |
 | `checklist_completed` | all 5 answered and saved the first time |
+| `verify_reason` | Sprint 5: answer to "What's stopping you from verifying?" when skipping, with `reason` (fixed list, or `no_answer`) and `variant` |
+| `stay_updated` | Sprint 5: stay saved from the edit screen, with `datesChanged`, `cityChanged`, `budgetChanged`, `housingChanged` |
+| `match_rating` | Sprint 5: "good match?" answer (`yes`, `not_sure`, `no`) once both people in a chat have sent 2+ messages. Asked once per chat per device |
 | `letter_reviewed` | server, on approve/reject: `reviewMinutes` (upload to decision), `handsOnSeconds`, `mismatches` |
 
 The app's "What we log" page (`src/app/what-we-log.tsx`, linked from the welcome screen and the
 profile) explains this list in plain words. Update it if you add an event.
 
-## Sprint 4 A/B test
+## A/B test
 
-`assignVariant` (`functions/src/experiment.ts`) puts each new profile in a group, alternating
-in sign-up order (counter in `meta/experiment`):
+`assignVariant` (`functions/src/experiment.ts`) puts each new profile in a group. Sign-ups are
+taken in pairs: the first person in each pair gets a random group and the second gets the other
+one, so groups stay even (state in `meta/experiment`):
 
 - `required`: verify screens come first. "Browse matches first" gives limited access: match
   cards only, no full profiles, no messaging. These users don't show up in other people's lists
@@ -146,7 +150,8 @@ in sign-up order (counter in `meta/experiment`):
 - `optional`: full access right away, shown to others with a "Not verified" badge.
 
 Limited users only read their own `matches/{uid}/items` docs, which carry a `card` (first name,
-company, badge, dates, budget, housing status) written by `computeMatches`. The rules give full
+badge, dates, budget, housing status) written by `computeMatches`. The company is only on the card
+when the viewer has full access, so a first name plus company can't be used to look someone up. The rules give full
 profile reads and messaging to verified users and the optional group (`hasFullAccess()`).
 
 ## Project layout

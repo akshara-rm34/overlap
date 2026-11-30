@@ -20,6 +20,7 @@ import { logEvent, type SuggestionUse } from '@/lib/events';
 import { MESSAGE_MAX, otherUidIn, sendMessage, useConversation, type Message } from '@/lib/chat';
 import { useMatch } from '@/lib/matches';
 import { useProfile } from '@/lib/profile';
+import { useMatchRating } from '@/lib/rating';
 import { suggestedMessage } from '@/lib/suggestion';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { useUserProfile } from '@/lib/useUserProfile';
@@ -55,6 +56,7 @@ export default function Chat() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
+  const { rating, rate } = useMatchRating(convId, otherUid);
 
   useEffect(() => {
     if (messages?.length) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
@@ -118,6 +120,11 @@ export default function Chat() {
 
   const name = other?.displayName ?? 'Unknown';
 
+  // Ask "good match?" once both people have sent at least two messages (a two-way conversation).
+  const mineCount = messages.filter((m) => m.senderId === me).length;
+  const twoWay = mineCount >= 2 && messages.length - mineCount >= 2;
+  const askRating = twoWay && rating === null;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
@@ -153,6 +160,25 @@ export default function Chat() {
           }
         />
         {error && <Text style={[type.error, styles.error]}>{error}</Text>}
+        {askRating && (
+          <View style={styles.rating}>
+            <Text style={styles.ratingTitle}>Does {name} seem like a good roommate match?</Text>
+            <View style={styles.ratingRow}>
+              {(
+                [
+                  ['yes', 'Yes'],
+                  ['not_sure', 'Not sure'],
+                  ['no', 'No'],
+                ] as const
+              ).map(([value, label]) => (
+                <Pressable key={value} onPress={() => rate(value)} style={styles.ratingButton}>
+                  <Text style={styles.ratingLabel}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={type.small}>Only the Overlap team sees this. {name} won’t.</Text>
+          </View>
+        )}
         {suggestion && !text && (
           <View style={styles.suggestion}>
             <Text style={type.small}>Suggested first message</Text>
@@ -225,6 +251,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     gap: 6,
   },
+  rating: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: radius,
+    backgroundColor: colors.blueBg,
+    borderWidth: 1,
+    borderColor: colors.blueBorder,
+    gap: 8,
+  },
+  ratingTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
+  ratingRow: { flexDirection: 'row', gap: space.sm },
+  ratingButton: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
+  ratingLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
   suggestionText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
   composer: {
     flexDirection: 'row',

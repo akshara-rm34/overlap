@@ -361,6 +361,11 @@ describe('events', () => {
       await assertSucceeds(addDoc(collection(db('alice'), 'events'), ev('alice', name)));
     }
   });
+  it('can log the Sprint 5 events', async () => {
+    for (const name of ['verify_reason', 'stay_updated', 'match_rating']) {
+      await assertSucceeds(addDoc(collection(db('alice'), 'events'), ev('alice', name)));
+    }
+  });
   it('cannot fake server events or unknown events', async () => {
     for (const name of ['verify_completed', 'variant_assigned', 'letter_reviewed']) {
       await assertFails(addDoc(collection(db('alice'), 'events'), ev('alice', name)));

@@ -1,4 +1,4 @@
-// Prints the Sprint 4 metrics against their targets, from the events log, split by A/B group.
+// Prints the Sprint 5 metrics against their targets, from the events log, split by A/B group.
 //
 //   npm run funnel                         local emulators
 //   npm run funnel -- --project <id>       real project
@@ -63,7 +63,7 @@ function byGroup(people: Set<string>, base: Set<string>) {
   });
 }
 
-console.log(`Overlap Sprint 4 · ${describeTarget()} · ${events.length} events`);
+console.log(`Overlap Sprint 5 · ${describeTarget()} · ${events.length} events`);
 
 // ---------- 1. Verification and the A/B test ----------
 
@@ -112,8 +112,31 @@ const skippedThenVerified = [...skipped].filter((u) => verified.has(u)).length;
 const lockedTaps = byName('locked_message_tap');
 row('Chose "Browse matches first" (people)', [frac(skipped.size, required.size)]);
 row('  later finished verifying (people)', [frac(skippedThenVerified, skipped.size)]);
+
+// Of required-group people who verified, how many browsed first.
+const skippedAt = new Map<string, number>();
+for (const e of byName('verify_skipped')) if (!skippedAt.has(e.uid)) skippedAt.set(e.uid, tsMs(e));
+const requiredVerifiers = [...verified].filter((u) => required.has(u));
+const browsedFirst = requiredVerifiers.filter(
+  (u) => skippedAt.has(u) && skippedAt.get(u)! < verifiedAt.get(u)!,
+).length;
+row('Verifiers who browsed first (people)', [
+  `${frac(browsedFirst, requiredVerifiers.length)} ${pct(browsedFirst, requiredVerifiers.length)}`,
+]);
 row('Tapped Message before verifying (people)', [String(uidsOf('locked_message_tap').size)]);
 row('  taps (events)', [String(lockedTaps.length)]);
+
+// Answers to "What's stopping you from verifying?" (last answer per person).
+heading('2b. Why people didn\u2019t verify (people, last answer)      required     optional          all');
+const lastReason = new Map<string, string>();
+for (const e of byName('verify_reason')) lastReason.set(e.uid, prop<string>(e, 'reason'));
+const reasonUids = new Set(lastReason.keys());
+for (const r of ['no_work_email', 'letter_privacy', 'code_not_arriving', 'look_first', 'other', 'no_answer']) {
+  const people = new Set([...lastReason].filter(([, v]) => v === r).map(([u]) => u));
+  row(`  ${r}`, byGroup(people, reasonUids));
+}
+const reasonThenVerified = [...reasonUids].filter((u) => verified.has(u)).length;
+row('  later finished verifying', [frac(reasonThenVerified, reasonUids.size)]);
 
 // ---------- 3. Conversations ----------
 
@@ -141,6 +164,13 @@ row('First messages: suggestion edited', [frac(suggestionCount('edited'), firsts
 row('First messages: typed (suggestion ignored)', [frac(suggestionCount('none'), firsts.length)]);
 row('Suggestions shown (events)', [String(byName('suggestion_shown').length)]);
 
+// First messages per sender, to check that nobody is blasting the suggested message at everyone.
+const firstsPerSender = new Map<string, number>();
+for (const e of firsts) firstsPerSender.set(e.uid, (firstsPerSender.get(e.uid) ?? 0) + 1);
+const perSender = [...firstsPerSender.values()];
+row('First messages per sender: median', [num(median(perSender))]);
+row('First messages per sender: most', [perSender.length ? String(Math.max(...perSender)) : '—']);
+
 // Reply rate and time to reply, per conversation.
 const replyHours: number[] = [];
 let replied = 0;
@@ -154,6 +184,16 @@ for (const convId of convIds) {
   }
 }
 const within48 = replyHours.filter((h) => h <= 48).length;
+
+// Reply rate split by how the first message was written.
+for (const s of ['unedited', 'edited', 'none']) {
+  const starts = firsts.filter((e) => prop(e, 'suggestion') === s);
+  const answered = starts.filter((f) =>
+    msgs.some((e) => prop(e, 'convId') === prop(f, 'convId') && e.uid !== f.uid),
+  ).length;
+  const label = s === 'none' ? 'typed' : `suggestion ${s}`;
+  row(`  reply rate, first message ${label}`, [`${frac(answered, starts.length)} ${pct(answered, starts.length)}`]);
+}
 row('Reply rate (R ÷ M)', [`${frac(replied, convIds.length)} ${pct(replied, convIds.length)}`]);
 row('Median time to reply (hours)', [num(median(replyHours))]);
 row('Replied within 48 hours', [frac(within48, replied)]);
@@ -189,6 +229,14 @@ for (const [label, key, values] of [
     row(`Messaged per match shown, ${label} = ${v}`, [`${frac(n, pairs.length)} ${pct(n, pairs.length)}`]);
   }
 }
+// Base rate: if budget didn't matter, first messages would go to "fits" matches at the same
+// rate "fits" matches were shown.
+const shownFits = [...shown.values()].filter((e) => prop(e, 'budgetFit') === 'fits').length;
+const shownKnown = [...shown.values()].filter((e) => prop(e, 'budgetFit') !== 'unknown').length;
+const msgFits = [...messagedPairs].filter((k) => shown.get(k) && prop(shown.get(k)!, 'budgetFit') === 'fits').length;
+const msgKnown = [...messagedPairs].filter((k) => shown.get(k) && prop(shown.get(k)!, 'budgetFit') !== 'unknown').length;
+row('First messages to budget-fit matches', [`${frac(msgFits, msgKnown)} ${pct(msgFits, msgKnown)}`], `base rate: ${frac(shownFits, shownKnown)} ${pct(shownFits, shownKnown)} of matches shown`);
+
 const neverOpened = [...shown.keys()].filter((k) => !viewed.has(k)).length;
 row('Matches shown but never opened', [frac(neverOpened, shown.size)]);
 
@@ -232,7 +280,30 @@ for (const [m, n] of [...mismatchCounts.entries()].sort((a, b) => b[1] - a[1])) 
   row(`  mismatch: ${m}`, [String(n)]);
 }
 
-console.log('\nBadge understanding (≤ 1 of 10 unsure) comes from the exit survey.');
+// ---------- 8. Match quality ----------
+
+heading('8. "Good match?" after a two-way conversation (answers)');
+const lastRating = new Map<string, string>();
+for (const e of byName('match_rating')) lastRating.set(`${e.uid}|${prop(e, 'convId')}`, prop<string>(e, 'rating'));
+const ratings = [...lastRating.values()];
+for (const r of ['yes', 'not_sure', 'no']) {
+  row(`  ${r}`, [frac(ratings.filter((x) => x === r).length, ratings.length)]);
+}
+row('Two-way conversations with a rating from someone', [
+  frac(new Set([...lastRating.keys()].map((k) => k.split('|')[1])).size, twoWay),
+]);
+
+// ---------- 9. Stay edits ----------
+
+heading('9. Stay edits');
+const edits = byName('stay_updated');
+const dateEdits = edits.filter((e) => prop(e, 'datesChanged') === true);
+row('Stay edits (events)', [String(edits.length)]);
+row('  changed dates (events)', [String(dateEdits.length)]);
+row('  people who changed dates', [String(new Set(dateEdits.map((e) => e.uid)).size)]);
+row('  changed city (events)', [String(edits.filter((e) => prop(e, 'cityChanged') === true).length)]);
+
+console.log('\nBadge understanding (≤ 1 of 12 unsure) comes from the exit survey.');
 row('Badge taps per profile view (events)', [pct(byName('badge_tap').length, byName('profile_view').length)]);
 
 process.exit(0);

@@ -6,9 +6,9 @@ import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { signOut } from '@/lib/auth';
-import { logEvent } from '@/lib/events';
+import { SKIP_REASONS, logEvent, type SkipReason } from '@/lib/events';
 import { useProfile } from '@/lib/profile';
-import { space, type } from '@/lib/theme';
+import { colors, radius, space, type } from '@/lib/theme';
 import { sendVerificationCode, verifyErrorMessage } from '@/lib/verification';
 
 export default function VerifyEmail() {
@@ -18,8 +18,11 @@ export default function VerifyEmail() {
   const { skipVerify, offerLetterStatus, variant } = useProfile();
   // Optional group: verify is opened from the app, so "skip" just goes back.
   const optional = variant === 'optional';
+  // Skipping first asks one optional question: what's stopping them from verifying.
+  const [askReason, setAskReason] = useState(false);
 
-  function onSkip() {
+  function onSkip(reason: SkipReason) {
+    logEvent('verify_reason', { reason, variant });
     if (optional) {
       router.back();
       return;
@@ -59,7 +62,7 @@ export default function VerifyEmail() {
             loading={busy}
             disabled={!email.trim()}
           />
-          <Pressable onPress={onSkip} style={styles.skip}>
+          <Pressable onPress={() => setAskReason(true)} style={styles.skip}>
             <Text style={type.link}>{optional ? 'Not now' : 'Browse matches first'}</Text>
             <Text style={[type.small, styles.skipNote]}>
               {optional
@@ -76,7 +79,8 @@ export default function VerifyEmail() {
       </Text>
       {offerLetterStatus === 'rejected' && (
         <Text style={[type.error, styles.error]}>
-          We couldn’t approve your offer letter. Try your work email, or upload a clearer copy.
+          We couldn’t approve your offer letter, and we’ve deleted it. Try your work email, or
+          upload a clearer copy.
         </Text>
       )}
       <TextField
@@ -94,6 +98,20 @@ export default function VerifyEmail() {
           <Text style={type.link}>I don’t have a work email yet</Text>
         </Pressable>
       </View>
+      {askReason && (
+        <View style={styles.reasonBox}>
+          <Text style={type.h2}>What’s stopping you from verifying?</Text>
+          <Text style={type.small}>Optional. It helps us fix what gets in the way.</Text>
+          {SKIP_REASONS.map((r) => (
+            <Pressable key={r.value} onPress={() => onSkip(r.value)} style={styles.reason}>
+              <Text style={type.body}>{r.label}</Text>
+            </Pressable>
+          ))}
+          <Pressable onPress={() => onSkip('no_answer')} hitSlop={6}>
+            <Text style={type.link}>Skip this question</Text>
+          </Pressable>
+        </View>
+      )}
     </Screen>
   );
 }
@@ -104,4 +122,21 @@ const styles = StyleSheet.create({
   links: { alignItems: 'flex-start' },
   skip: { alignItems: 'center', paddingTop: space.md, paddingBottom: space.sm, gap: space.xs },
   skipNote: { textAlign: 'center' },
+  reasonBox: {
+    marginTop: space.lg,
+    padding: space.md,
+    gap: space.sm,
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: colors.blueBorder,
+    backgroundColor: colors.blueBg,
+  },
+  reason: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
 });
