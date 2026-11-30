@@ -220,11 +220,15 @@ One-time setup:
    address. Make a Gmail app password and store it with
    `npx firebase functions:secrets:set EMAIL_SECRET --project prod`.
 
-Then deploy rules, indexes, and functions:
+Then deploy rules, indexes, functions, and the web version:
 
 ```bash
-npm run deploy
+npm run deploy       # everything; the web app is built with .env.production first
+npm run deploy:web   # web version only
 ```
+
+The web version is served by Firebase Hosting at https://overlap-cs4261.web.app. It uses the
+same Firebase project as the phone app, so accounts, matches, and messages are shared.
 
 After the team signs up in the real app, put your uids in `ADMIN_UIDS` and deploy again.
 
