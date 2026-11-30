@@ -42,7 +42,7 @@ export const VERIFICATION = {
   maxSendsPerHour: 3,
 };
 
-// Sprint 4 A/B test. New sign-ups alternate between the two groups.
+// A/B test. Sign-ups are randomized within pairs (see experiment.ts).
 //   required: verify before opening full profiles or messaging (can browse limited match cards)
 //   optional: full access right away; verifying adds a badge
 export const VARIANTS = ['required', 'optional'] as const;
