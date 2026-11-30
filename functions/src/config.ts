@@ -33,7 +33,8 @@ export const COMPANY_NAMES: Record<string, string> = {
 // uids allowed to review offer letters (Firebase console > Authentication shows each uid).
 // These accounts are also left out of the funnel numbers.
 export const ADMIN_UIDS: string[] = [
-  'ujP3f7wfDfQ7bZ8DAd5QUnXNGRy1', // Akshara
+  'ujP3f7wfDfQ7bZ8DAd5QUnXNGRy1', // Akshara (old account)
+  'Q9CRCccueBeSFZ2KA2fz7OUkoGU2', // Akshara
 ];
 
 export const VERIFICATION = {
