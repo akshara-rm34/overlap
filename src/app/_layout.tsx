@@ -24,6 +24,7 @@ function RootStack() {
       </Stack.Protected>
       {/* Open to everyone, signed in or not. */}
       <Stack.Screen name="what-we-log" />
+      <Stack.Screen name="sponsors" />
     </Stack>
   );
 }
