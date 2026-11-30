@@ -21,12 +21,20 @@ type Props = {
   footer?: ReactNode;
   // Right side of the top bar.
   headerRight?: ReactNode;
+  // On wide screens (laptop browser), use a wider column. Used by the matches list.
+  wide?: boolean;
 };
 
-export function Screen({ children, back, footer, headerRight }: Props) {
+// On a phone the column is the full screen width. In a laptop browser, content is a centered
+// column instead of the phone layout stretched across the whole window.
+export const COLUMN = 680;
+export const WIDE_COLUMN = 1040;
+
+export function Screen({ children, back, footer, headerRight, wide }: Props) {
+  const column = { maxWidth: wide ? WIDE_COLUMN : COLUMN };
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, column]}>
         <Feather name="home" size={18} color={colors.text} />
         <Text style={styles.brand}>Overlap</Text>
         <View style={styles.flex} />
@@ -35,7 +43,9 @@ export function Screen({ children, back, footer, headerRight }: Props) {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, column]}
+          keyboardShouldPersistTaps="handled">
           {back && (
             <Pressable onPress={back.onPress} style={styles.back} hitSlop={8}>
               <Feather name="chevron-left" size={16} color={colors.muted} />
@@ -44,16 +54,18 @@ export function Screen({ children, back, footer, headerRight }: Props) {
           )}
           {children}
         </ScrollView>
-        {footer && <View style={styles.footer}>{footer}</View>}
+        {footer && <View style={[styles.footer, column]}>{footer}</View>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: colors.bg, alignItems: 'stretch' },
   flex: { flex: 1 },
   topBar: {
+    width: '100%',
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
@@ -63,8 +75,15 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.divider,
   },
   brand: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
-  content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: space.lg, paddingBottom: space.lg },
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: space.lg,
+    paddingBottom: space.lg,
+  },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: space.lg },
   backText: { fontFamily: fonts.medium, fontSize: 13 },
-  footer: { paddingHorizontal: 20, paddingBottom: space.sm },
+  footer: { width: '100%', alignSelf: 'center', paddingHorizontal: 20, paddingBottom: space.sm },
 });
