@@ -62,6 +62,8 @@ const VARIANT_WAIT_MS = 6000;
 type ProfileState = {
   profile: Profile | null;
   offerLetterStatus: OfferLetterStatus;
+  // When the server deleted the user's uploaded letter (after approval or rejection).
+  offerLetterDeletedAt: Timestamp | null;
   variant: Variant;
   access: Access;
   loading: boolean;
@@ -76,6 +78,7 @@ type ProfileState = {
 const ProfileContext = createContext<ProfileState>({
   profile: null,
   offerLetterStatus: 'none',
+  offerLetterDeletedAt: null,
   variant: 'required',
   access: 'limited',
   loading: true,
@@ -90,6 +93,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [offerLetterStatus, setOfferLetterStatus] = useState<OfferLetterStatus>('none');
+  const [offerLetterDeletedAt, setOfferLetterDeletedAt] = useState<Timestamp | null>(null);
   const [loaded, setLoaded] = useState({ profile: false, private: false });
   const [verifySkipped, setVerifySkipped] = useState(false);
   const [checklistSkipped, setChecklistSkipped] = useState(false);
@@ -103,6 +107,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     });
     const unsubPrivate = onSnapshot(doc(db, 'private', user.uid), (snap) => {
       setOfferLetterStatus((snap.get('offerLetterStatus') as OfferLetterStatus) ?? 'none');
+      setOfferLetterDeletedAt((snap.get('offerLetterDeletedAt') as Timestamp | undefined) ?? null);
       setLoaded((l) => ({ ...l, private: true }));
     });
     return () => {
@@ -126,6 +131,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       value={{
         profile,
         offerLetterStatus,
+        offerLetterDeletedAt,
         variant,
         access: accessFor({ verified: profile?.verified ?? false, variant }),
         loading,

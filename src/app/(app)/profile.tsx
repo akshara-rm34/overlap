@@ -12,6 +12,8 @@ import { housingSummary, useProfile } from '@/lib/profile';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { listOfferLetters } from '@/lib/verification';
 
+const deletedDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
 function money(n: number) {
   return `$${n.toLocaleString('en-US')}`;
 }
@@ -48,7 +50,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function MyProfile() {
-  const { profile, offerLetterStatus } = useProfile();
+  const { profile, offerLetterStatus, offerLetterDeletedAt } = useProfile();
   // Only team admins get a list back; for everyone else this fails and the link stays hidden.
   const [pendingLetters, setPendingLetters] = useState<number | null>(null);
   useEffect(() => {
@@ -80,6 +82,13 @@ export default function MyProfile() {
           </>
         )}
       </View>
+
+      {offerLetterDeletedAt && offerLetterStatus !== 'pending' && (
+        <Text style={[type.small, styles.deleted]}>
+          Your offer letter was deleted on {deletedDate.format(offerLetterDeletedAt.toDate())},
+          after the team reviewed it.{profile.verified ? ' We only kept your company name.' : ''}
+        </Text>
+      )}
 
       <Section
         title="Your stay"
@@ -168,5 +177,6 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   bio: { marginTop: space.sm },
+  deleted: { marginTop: -space.sm, marginBottom: space.lg },
   footLink: { marginBottom: space.md },
 });

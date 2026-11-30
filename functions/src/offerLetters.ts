@@ -22,12 +22,16 @@ function requireTargetUid(data: unknown): string {
   return uid;
 }
 
-// Deletes everything the user uploaded, not just the latest file.
+// Deletes everything the user uploaded, not just the latest file, then saves when it happened
+// so the app can show the user a dated "your letter was deleted" note.
 async function deleteLetters(uid: string) {
   try {
     await getStorage()
       .bucket()
       .deleteFiles({ prefix: `offerLetters/${uid}/` });
+    await getFirestore()
+      .doc(`private/${uid}`)
+      .set({ offerLetterDeletedAt: FieldValue.serverTimestamp() }, { merge: true });
   } catch (err) {
     logger.error('deleteLetters failed', { uid, err: String(err) });
   }

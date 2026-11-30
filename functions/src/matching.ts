@@ -43,11 +43,17 @@ export type MatchCardData = {
   housingStatus: string | null;
 };
 
-function cardFor(u: DocumentData): MatchCardData {
+function hasFullAccess(u: DocumentData | undefined): boolean {
+  return u?.verified === true || u?.variant === 'optional';
+}
+
+// The card shows first name only. Company is left off for viewers who haven't verified yet,
+// since first name + company + city can be enough to find someone in a small intern class.
+function cardFor(u: DocumentData, viewer: DocumentData | undefined): MatchCardData {
   const name = typeof u.displayName === 'string' ? u.displayName.trim() : '';
   return {
     firstName: name.split(/\s+/)[0] || 'Someone',
-    company: u.verified === true ? (u.company ?? null) : null,
+    company: u.verified === true && hasFullAccess(viewer) ? (u.company ?? null) : null,
     verificationMethod: u.verified === true ? (u.verificationMethod ?? null) : null,
     startDate: u.startDate,
     endDate: u.endDate,
@@ -101,7 +107,7 @@ export const computeMatches = onDocumentWritten('users/{uid}', async (event) => 
   for (const [otherUid, { pair, other }] of pairs) {
     if (!listable(other)) continue;
     keepMine.add(otherUid);
-    batch.set(mine.doc(otherUid), { otherUid, ...pair, card: cardFor(other), computedAt });
+    batch.set(mine.doc(otherUid), { otherUid, ...pair, card: cardFor(other, after), computedAt });
     shown++;
   }
   for (const doc of existingMine.docs) {
@@ -111,13 +117,12 @@ export const computeMatches = onDocumentWritten('users/{uid}', async (event) => 
   // Me in other people's lists.
   const keepTheirs = new Set<string>();
   if (listable(after)) {
-    const myCard = cardFor(after);
-    for (const [otherUid, { pair }] of pairs) {
+    for (const [otherUid, { pair, other }] of pairs) {
       keepTheirs.add(otherUid);
       batch.set(db.doc(`matches/${otherUid}/items/${uid}`), {
         otherUid: uid,
         ...pair,
-        card: myCard,
+        card: cardFor(after, other),
         computedAt,
       });
       listedFor++;
