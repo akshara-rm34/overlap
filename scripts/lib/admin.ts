@@ -8,7 +8,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore, type Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
-import { ADMIN_UIDS } from '../../functions/src/config.ts';
+import { ADMIN_UIDS, STUDY_START } from '../../functions/src/config.ts';
 
 export const args = process.argv.slice(2);
 
@@ -54,9 +54,9 @@ export type EventDoc = {
   ts: Timestamp | null;
 };
 
-// Events before the current sprint's test started (dry runs, earlier sprints) are left out.
+// Events before STUDY_START (functions/src/config.ts) are left out.
 // Override with --since YYYY-MM-DD, or --since all.
-export const STUDY_START = '2026-11-10';
+export { STUDY_START };
 
 export async function loadEvents(): Promise<EventDoc[]> {
   const since = option('since') ?? STUDY_START;

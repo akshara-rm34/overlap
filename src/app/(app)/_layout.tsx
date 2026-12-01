@@ -35,7 +35,9 @@ function AppStack() {
         <Stack.Screen name="person/[uid]" />
         <Stack.Screen name="conversations" />
         <Stack.Screen name="chat/[convId]" />
-        <Stack.Screen name="admin" />
+        <Stack.Screen name="admin/index" />
+        <Stack.Screen name="admin/inquiries" />
+        <Stack.Screen name="admin/stats" />
       </Stack.Protected>
       {!verifyFirst && verify}
     </Stack>

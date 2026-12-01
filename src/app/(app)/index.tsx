@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/Button';
 import { MatchCard } from '@/components/MatchCard';
 import { Screen } from '@/components/Screen';
+import { TeamHome } from '@/components/TeamHome';
 import { formatRange } from '@/lib/dates';
 import { logEvent, logMatchShown } from '@/lib/events';
 import { useMatches } from '@/lib/matches';
@@ -142,18 +143,7 @@ export default function Home() {
     </View>
   );
 
-  if (isAdmin) {
-    return (
-      <Screen headerRight={headerButtons}>
-        <Text style={type.h1}>Team account</Text>
-        <Text style={[type.body, styles.sub]}>
-          Team accounts skip setup and don’t show up in anyone’s matches. To try the app as a
-          tester would, use a separate account.
-        </Text>
-        <Button title="Review offer letters" onPress={() => router.push('/admin')} />
-      </Screen>
-    );
-  }
+  if (isAdmin) return <TeamHome />;
   if (!profile?.startDate || !profile.endDate || !profile.city) return <Redirect href="/stay" />;
   if (!profile.checklist && !checklistSkipped) return <Redirect href="/checklist" />;
 

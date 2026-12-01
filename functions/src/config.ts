@@ -36,6 +36,10 @@ export const ADMIN_UIDS: string[] = [
   'Q9CRCccueBeSFZ2KA2fz7OUkoGU2', // Akshara
 ];
 
+// Events before this date (dry runs, earlier sprints) are left out of the team stats page and the
+// analysis scripts. Set it to the day the current sprint's test starts.
+export const STUDY_START = '2026-11-10';
+
 export const VERIFICATION = {
   codeTtlMinutes: 10,
   maxAttempts: 5,

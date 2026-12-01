@@ -3,18 +3,10 @@ import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/https';
 
-import { ADMIN_UIDS } from './config';
+import { requireAdmin } from './admin';
 import { logServerEvent } from './events';
 
 // Team-only. Letters are opened in the Firebase console (Storage), then approved or rejected here.
-
-function requireAdmin(auth: { uid: string } | undefined): string {
-  if (!auth) throw new HttpsError('unauthenticated', 'Please sign in first.');
-  if (!ADMIN_UIDS.includes(auth.uid)) {
-    throw new HttpsError('permission-denied', 'Only the Overlap team can review offer letters.');
-  }
-  return auth.uid;
-}
 
 function requireTargetUid(data: unknown): string {
   const uid = (data as { uid?: unknown })?.uid;
