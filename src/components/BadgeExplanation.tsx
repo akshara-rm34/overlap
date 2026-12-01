@@ -30,8 +30,8 @@ export function badgeDefinition(p: BadgeInfo) {
   }
   if (p.verificationMethod === 'work_email') {
     return {
-      summary: `They have a ${company} email account. That doesn’t prove they work there.`,
-      earned: `Entered a code we sent to a ${company} email address${when}.`,
+      summary: `They have an email account at ${company}. That doesn’t prove they work there.`,
+      earned: `Entered a code we sent to their ${company} email address${when}.`,
       proves: `They can sign in to an email account at ${company}.`,
       doesNot: `It doesn’t prove they work there now, are relocating, or have the dates they listed. Overlap never shows anyone’s email.`,
     };
