@@ -3,6 +3,7 @@ import { logger } from 'firebase-functions';
 import { onDocumentWritten } from 'firebase-functions/firestore';
 
 import { alertNewMatch } from './alerts';
+import { ADMIN_UIDS } from './config';
 import { EMAIL_SECRET } from './email';
 import { budgetFit, computeOverlap, type BudgetFit, type Overlap } from './overlap';
 
@@ -30,8 +31,14 @@ function hasStay(u: DocumentData | undefined): u is DocumentData {
 // (they have full access before verifying). Unverified users in the required group can browse
 // their matches but don't appear to others until they verify. People who marked "Found housing"
 // are hidden, which also blocks new conversations with them (starting one needs a match).
-function listable(u: DocumentData | undefined): u is DocumentData {
-  return hasStay(u) && u.foundHousing !== true && (u.verified === true || u.variant === 'optional');
+// Team accounts (ADMIN_UIDS) never show up in anyone's matches.
+function listable(u: DocumentData | undefined, uid: string): u is DocumentData {
+  return (
+    hasStay(u) &&
+    !ADMIN_UIDS.includes(uid) &&
+    u.foundHousing !== true &&
+    (u.verified === true || u.variant === 'optional')
+  );
 }
 
 // The limited profile copied into each match. Users who are still verifying only see this,
@@ -117,7 +124,7 @@ export const computeMatches = onDocumentWritten(
     // My list.
     const keepMine = new Set<string>();
     for (const [otherUid, { pair, other }] of pairs) {
-      if (!listable(other)) continue;
+      if (!listable(other, otherUid)) continue;
       keepMine.add(otherUid);
       if (!hadMine.has(otherUid) && after?.notifyNewMatches === true)
         alerts.push([uid, after, other]);
@@ -130,7 +137,7 @@ export const computeMatches = onDocumentWritten(
 
     // Me in other people's lists.
     const keepTheirs = new Set<string>();
-    if (listable(after)) {
+    if (listable(after, uid)) {
       for (const [otherUid, { pair, other }] of pairs) {
         keepTheirs.add(otherUid);
         if (!hadTheirs.has(otherUid) && other.notifyNewMatches === true) {

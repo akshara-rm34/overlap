@@ -11,6 +11,7 @@ import { QUESTIONS, answerSummary } from '@/lib/checklist';
 import { formatDate } from '@/lib/dates';
 import { logEvent } from '@/lib/events';
 import { housingSummary, setProfileFlags, useProfile } from '@/lib/profile';
+import { useIsAdmin } from '@/lib/team';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { listOfferLetters } from '@/lib/verification';
 
@@ -83,6 +84,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function MyProfile() {
   const { profile, offerLetterStatus, offerLetterDeletedAt } = useProfile();
+  const isAdmin = useIsAdmin();
   // Only team admins get a list back; for everyone else this fails and the link stays hidden.
   const [pendingLetters, setPendingLetters] = useState<number | null>(null);
   useEffect(() => {
@@ -98,7 +100,9 @@ export default function MyProfile() {
     <Screen back={{ label: 'Home', onPress: () => router.back() }}>
       <Text style={type.h1}>{profile.displayName}</Text>
       <View style={styles.status}>
-        {profile.verified ? (
+        {isAdmin ? (
+          <Text style={type.body}>Team account</Text>
+        ) : profile.verified ? (
           <>
             <VerifiedPill method={profile.verificationMethod} />
             {profile.company && <Text style={type.body}>{profile.company}</Text>}

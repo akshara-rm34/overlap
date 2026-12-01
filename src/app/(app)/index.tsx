@@ -17,6 +17,7 @@ import { formatRange } from '@/lib/dates';
 import { logEvent, logMatchShown } from '@/lib/events';
 import { useMatches } from '@/lib/matches';
 import { setProfileFlags, useProfile, type Access } from '@/lib/profile';
+import { useIsAdmin } from '@/lib/team';
 import { colors, radius, space, type } from '@/lib/theme';
 
 function Notice({
@@ -122,9 +123,7 @@ function MatchList({ city, access, alertOn }: { city: string; access: Access; al
 // Home: the matches list. Sends new users through stay details and the checklist first.
 export default function Home() {
   const { profile, offerLetterStatus, checklistSkipped, access, variant } = useProfile();
-
-  if (!profile?.startDate || !profile.endDate || !profile.city) return <Redirect href="/stay" />;
-  if (!profile.checklist && !checklistSkipped) return <Redirect href="/checklist" />;
+  const isAdmin = useIsAdmin();
 
   const headerButtons = (
     <View style={styles.headerButtons}>
@@ -142,6 +141,21 @@ export default function Home() {
       </Pressable>
     </View>
   );
+
+  if (isAdmin) {
+    return (
+      <Screen headerRight={headerButtons}>
+        <Text style={type.h1}>Team account</Text>
+        <Text style={[type.body, styles.sub]}>
+          Team accounts skip setup and don’t show up in anyone’s matches. To try the app as a
+          tester would, use a separate account.
+        </Text>
+        <Button title="Review offer letters" onPress={() => router.push('/admin')} />
+      </Screen>
+    );
+  }
+  if (!profile?.startDate || !profile.endDate || !profile.city) return <Redirect href="/stay" />;
+  if (!profile.checklist && !checklistSkipped) return <Redirect href="/checklist" />;
 
   // Banner above the list for anyone who isn't verified yet.
   let banner: React.ReactNode = null;
