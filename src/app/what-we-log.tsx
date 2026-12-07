@@ -9,6 +9,10 @@ const EVENTS: [string, string][] = [
   ['You create an account', 'That it happened, and which version of the app you got (see below).'],
   ['You start verifying', 'Whether you used a work email or an offer letter.'],
   ['You choose to browse before verifying', 'That it happened.'],
+  [
+    'You skip verifying',
+    'Which reason you picked for not verifying, if you picked one. You choose from a list, so there’s no free text.',
+  ],
   ['You finish verifying', 'Which way you verified.'],
   [
     'Your code screen shows "No code yet?"',
@@ -29,6 +33,23 @@ const EVENTS: [string, string][] = [
   [
     'You send a message',
     'Who it was to, the overlap type, whether it started or replied to a conversation, how many messages you’ve sent there, and whether you used the suggested message as-is, edited it, or typed your own. Not the message text.',
+  ],
+  [
+    'You answer "Does this person seem like a good match?"',
+    'Your answer (yes, not sure, or no) and who the conversation is with. The other person never sees it.',
+  ],
+  [
+    'You edit your stay',
+    'Whether you changed your dates, city, budget, or housing situation. Not the new values.',
+  ],
+  [
+    'You turn on "Found housing" or change your email settings',
+    'Which setting you changed and whether it’s on or off.',
+  ],
+  ['You ask to be emailed when a match appears', 'Your city.'],
+  [
+    'We email you',
+    'That an email went out (a new message or a new match). Not the email’s contents.',
   ],
   ['You start and finish the checklist', 'That it happened. Not your answers.'],
   [
@@ -64,7 +85,8 @@ export default function WhatWeLog() {
       <Text style={[type.h2, styles.heading]}>What we never log</Text>
       <Text style={type.body}>
         Your work email is never shown to anyone or saved with these actions. Other people only see
-        your company name. Message text is saved so chat works, but it isn’t part of the study data.
+        your company name, and only once they’ve verified too. Alert emails never include message
+        text. Message text is saved so chat works, but it isn’t part of the study data.
       </Text>
 
       <Text style={[type.h2, styles.heading]}>How we use it</Text>

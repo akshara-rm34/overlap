@@ -186,6 +186,20 @@ describe('users', () => {
       );
     }
   });
+  it('owner can set alert and found-housing flags', async () => {
+    await assertSucceeds(
+      updateDoc(doc(db('dan'), 'users/dan'), {
+        emailAlerts: false,
+        notifyNewMatches: true,
+        foundHousing: true,
+      }),
+    );
+  });
+  it('alert and found-housing flags must be true or false', async () => {
+    const ref = doc(db('dan'), 'users/dan');
+    await assertFails(updateDoc(ref, { emailAlerts: 'no' }));
+    await assertFails(updateDoc(ref, { foundHousing: 1 }));
+  });
   it('cannot edit someone else’s profile', async () => {
     await assertFails(updateDoc(doc(db('alice'), 'users/bob'), { bio: 'hacked' }));
   });
@@ -361,8 +375,20 @@ describe('events', () => {
       await assertSucceeds(addDoc(collection(db('alice'), 'events'), ev('alice', name)));
     }
   });
+  it('can log the Sprint 5 events', async () => {
+    for (const name of [
+      'verify_reason',
+      'stay_updated',
+      'match_rating',
+      'found_housing_set',
+      'match_alert_signup',
+      'email_alerts_set',
+    ]) {
+      await assertSucceeds(addDoc(collection(db('alice'), 'events'), ev('alice', name)));
+    }
+  });
   it('cannot fake server events or unknown events', async () => {
-    for (const name of ['verify_completed', 'variant_assigned', 'letter_reviewed']) {
+    for (const name of ['verify_completed', 'variant_assigned', 'letter_reviewed', 'alert_sent']) {
       await assertFails(addDoc(collection(db('alice'), 'events'), ev('alice', name)));
     }
     await assertFails(addDoc(collection(db('alice'), 'events'), ev('alice', 'made_up')));
@@ -382,5 +408,51 @@ describe('events', () => {
     await assertFails(getDocs(collection(db('alice'), 'events')));
     await assertFails(updateDoc(mine, { name: 'signup' }));
     await assertFails(deleteDoc(mine));
+  });
+});
+
+describe('sponsorInquiries', () => {
+  const inquiry = (extra: Record<string, unknown> = {}) => ({
+    name: 'Pat Lee',
+    organization: 'Acme',
+    email: 'pat@acme.com',
+    role: 'employer',
+    interns: '10_50',
+    message: 'We give a stipend.',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  it('anyone can send one, signed in or not', async () => {
+    await assertSucceeds(addDoc(collection(db(null), 'sponsorInquiries'), inquiry()));
+    await assertSucceeds(addDoc(collection(db('alice'), 'sponsorInquiries'), inquiry()));
+  });
+  it('interns and message are optional', async () => {
+    const { interns: _i, message: _m, ...rest } = inquiry();
+    await assertSucceeds(addDoc(collection(db(null), 'sponsorInquiries'), rest));
+  });
+  it('rejects bad or extra fields', async () => {
+    const col = collection(db(null), 'sponsorInquiries');
+    await assertFails(addDoc(col, inquiry({ email: 'not-an-email' })));
+    await assertFails(addDoc(col, inquiry({ role: 'investor' })));
+    await assertFails(addDoc(col, inquiry({ name: '' })));
+    await assertFails(addDoc(col, inquiry({ message: 'x'.repeat(1001) })));
+    await assertFails(addDoc(col, inquiry({ createdAt: new Date() })));
+    await assertFails(addDoc(col, inquiry({ admin: true })));
+  });
+  it('nobody can read them from the app', async () => {
+    let id = '';
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore() as unknown as Firestore;
+      id = (await addDoc(collection(admin, 'sponsorInquiries'), inquiry())).id;
+    });
+    await assertFails(getDoc(doc(db('alice'), 'sponsorInquiries', id)));
+    await assertFails(getDocs(collection(db(null), 'sponsorInquiries')));
+  });
+});
+
+describe('alertLog', () => {
+  it('no client access', async () => {
+    await assertFails(getDoc(doc(db('alice'), 'alertLog', `alice_${convId}`)));
+    await assertFails(setDoc(doc(db('alice'), 'alertLog', `alice_${convId}`), { lastSentAt: 1 }));
   });
 });

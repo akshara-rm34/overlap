@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Feather from '@expo/vector-icons/Feather';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { formatDate } from '@/lib/dates';
+import { teamBack } from '@/lib/team';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import {
   LETTER_CHECKS,
@@ -139,7 +139,7 @@ export default function Admin() {
   useEffect(load, [load]);
 
   return (
-    <Screen back={{ label: 'Profile', onPress: () => router.back() }}>
+    <Screen back={teamBack}>
       <Text style={type.h1}>Offer letters</Text>
       <Text style={[type.body, styles.intro]}>
         Open each file in the Firebase console under Storage and go through the checklist, then

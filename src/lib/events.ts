@@ -46,7 +46,43 @@ type EventProps = {
   // The "no code yet?" card on the code screen (F20).
   code_fallback_shown: { secondsWaited: number };
   code_fallback_tap: { secondsWaited: number };
+  // Sprint 5. Answer to "What's stopping you from verifying?" when someone skips verifying.
+  verify_reason: { reason: SkipReason; variant: 'required' | 'optional' };
+  // Sprint 5. Stay saved from the edit screen, with which parts changed.
+  stay_updated: {
+    datesChanged: boolean;
+    cityChanged: boolean;
+    budgetChanged: boolean;
+    housingChanged: boolean;
+  };
+  // Sprint 5. "Was this a good match?" after a two-way conversation.
+  match_rating: { convId: string; otherUid: string; rating: MatchRating };
+  // Sprint 5. "Found housing" turned on or off on the profile.
+  found_housing_set: { foundHousing: boolean };
+  // Sprint 5. "Email me when a match appears" tapped on an empty match list.
+  match_alert_signup: { city: string };
+  // Sprint 5. Message emails turned on or off on the profile.
+  email_alerts_set: { emailAlerts: boolean };
 };
+
+// Fixed choices only, so no free text ends up in the study data.
+export type SkipReason =
+  | 'no_work_email'
+  | 'letter_privacy'
+  | 'code_not_arriving'
+  | 'look_first'
+  | 'other'
+  | 'no_answer';
+
+export const SKIP_REASONS: { value: SkipReason; label: string }[] = [
+  { value: 'no_work_email', label: 'I don’t have a work email yet' },
+  { value: 'letter_privacy', label: 'I don’t want to share my offer letter' },
+  { value: 'code_not_arriving', label: 'The code didn’t arrive' },
+  { value: 'look_first', label: 'I want to look around first' },
+  { value: 'other', label: 'Something else' },
+];
+
+export type MatchRating = 'yes' | 'not_sure' | 'no';
 
 export type EventName = keyof EventProps;
 

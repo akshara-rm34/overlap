@@ -1,6 +1,6 @@
 # Overlap
 
-Sprint 4 learning prototype for CS 4261 (team Roommate Finder). React Native + Expo Router + Firebase.
+Sprint 5 prototype for CS 4261 (team Roommate Finder). React Native + Expo Router + Firebase.
 
 ## Setup
 
@@ -83,7 +83,7 @@ They run against the emulators by default. Add `-- --project <id>` for the real 
 `gcloud auth application-default login` first).
 
 ```bash
-npm run funnel             # Sprint 4 metrics vs. targets, split by A/B group
+npm run funnel             # Sprint 5 metrics vs. targets, split by A/B group
 npm run export-events      # writes exports/events-<date>.csv (git-ignored)
 npm run delete-test-data -- --yes   # after the sprint: deletes every account and all data
 ```
@@ -130,15 +130,23 @@ server when a code is confirmed. The app can only create events (no reads, edits
 | `message_sent` | every message, with `isFirstInConversation`, `isReply`, `messageCount`, and `suggestion` (`unedited`, `edited`, `none`) |
 | `checklist_started` | first checklist answer |
 | `checklist_completed` | all 5 answered and saved the first time |
+| `verify_reason` | Sprint 5: answer to "What's stopping you from verifying?" when skipping, with `reason` (fixed list, or `no_answer`) and `variant` |
+| `stay_updated` | Sprint 5: stay saved from the edit screen, with `datesChanged`, `cityChanged`, `budgetChanged`, `housingChanged` |
+| `match_rating` | Sprint 5: "good match?" answer (`yes`, `not_sure`, `no`) once both people in a chat have sent 2+ messages. Asked once per chat per device |
+| `found_housing_set` | Sprint 5: "Found housing" turned on or off, with `foundHousing` |
+| `match_alert_signup` | Sprint 5: "Email me when a match appears" on an empty list, with `city` |
+| `email_alerts_set` | Sprint 5: message emails turned on or off, with `emailAlerts` |
+| `alert_sent` | server, Sprint 5: an alert email went out, with `kind` (`message` or `new_match`) |
 | `letter_reviewed` | server, on approve/reject: `reviewMinutes` (upload to decision), `handsOnSeconds`, `mismatches` |
 
 The app's "What we log" page (`src/app/what-we-log.tsx`, linked from the welcome screen and the
 profile) explains this list in plain words. Update it if you add an event.
 
-## Sprint 4 A/B test
+## A/B test
 
-`assignVariant` (`functions/src/experiment.ts`) puts each new profile in a group, alternating
-in sign-up order (counter in `meta/experiment`):
+`assignVariant` (`functions/src/experiment.ts`) puts each new profile in a group. Sign-ups are
+taken in pairs: the first person in each pair gets a random group and the second gets the other
+one, so groups stay even (state in `meta/experiment`):
 
 - `required`: verify screens come first. "Browse matches first" gives limited access: match
   cards only, no full profiles, no messaging. These users don't show up in other people's lists
@@ -146,8 +154,36 @@ in sign-up order (counter in `meta/experiment`):
 - `optional`: full access right away, shown to others with a "Not verified" badge.
 
 Limited users only read their own `matches/{uid}/items` docs, which carry a `card` (first name,
-company, badge, dates, budget, housing status) written by `computeMatches`. The rules give full
+badge, dates, budget, housing status) written by `computeMatches`. The company is only on the card
+when the viewer has full access, so a first name plus company can't be used to look someone up. The rules give full
 profile reads and messaging to verified users and the optional group (`hasFullAccess()`).
+
+## Email alerts (Sprint 5)
+
+These run on the server, apart from the app (`functions/src/alerts.ts`), and use the same
+`sendEmail()` as verification codes. They go to the email address on the user's account.
+
+- **New message:** `alertOnMessage` runs when a message is created and emails the other person,
+  at most once per conversation every `ALERTS.messageCooldownHours` (6). The email never includes
+  the message text. Users can turn these off on their profile (`emailAlerts: false`).
+- **New match:** users with no matches can tap "Email me when a match appears"
+  (`notifyNewMatches: true`). When `computeMatches` adds their first new match, it sends one
+  email and turns the sign-up off.
+
+The link in the emails is `ALERTS.appUrl` in `functions/src/config.ts`.
+
+## Found housing
+
+"I've found housing" on the profile sets `foundHousing: true`. `computeMatches` then takes the
+user out of everyone's lists. Starting a conversation needs a match, so no one new can message
+them, but existing conversations keep working. The home screen shows a notice with an
+"I'm still looking" button instead of the list.
+
+## Sponsor page
+
+`/sponsors` ("For employers and career centers", linked from the welcome screen) explains the
+product and has a contact form. Anyone can send one, signed in or not. Inquiries are saved to
+`sponsorInquiries`, which the app can't read. Read them in the Firebase console.
 
 ## Project layout
 
@@ -184,11 +220,15 @@ One-time setup:
    address. Make a Gmail app password and store it with
    `npx firebase functions:secrets:set EMAIL_SECRET --project prod`.
 
-Then deploy rules, indexes, and functions:
+Then deploy rules, indexes, functions, and the web version:
 
 ```bash
-npm run deploy
+npm run deploy       # everything; the web app is built with .env.production first
+npm run deploy:web   # web version only
 ```
+
+The web version is served by Firebase Hosting at https://overlap-cs4261.web.app. It uses the
+same Firebase project as the phone app, so accounts, matches, and messages are shared.
 
 After the team signs up in the real app, put your uids in `ADMIN_UIDS` and deploy again.
 

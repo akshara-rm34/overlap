@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,9 +9,17 @@ import { VerifiedPill } from '@/components/VerifiedPill';
 import { signOut } from '@/lib/auth';
 import { QUESTIONS, answerSummary } from '@/lib/checklist';
 import { formatDate } from '@/lib/dates';
-import { housingSummary, useProfile } from '@/lib/profile';
+import { logEvent } from '@/lib/events';
+import { housingSummary, setProfileFlags, useProfile } from '@/lib/profile';
+import { useIsAdmin } from '@/lib/team';
 import { colors, fonts, radius, space, type } from '@/lib/theme';
 import { listOfferLetters } from '@/lib/verification';
+
+const deletedDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
 
 function money(n: number) {
   return `$${n.toLocaleString('en-US')}`;
@@ -38,6 +47,32 @@ function Section({
   );
 }
 
+function Toggle({
+  label,
+  note,
+  on,
+  onChange,
+}: {
+  label: string;
+  note: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <Pressable
+      onPress={() => onChange(!on)}
+      style={styles.toggle}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}>
+      <Feather name={on ? 'check-square' : 'square'} size={20} color={colors.text} />
+      <View style={styles.toggleText}>
+        <Text style={type.body}>{label}</Text>
+        <Text style={type.small}>{note}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -48,7 +83,8 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function MyProfile() {
-  const { profile, offerLetterStatus } = useProfile();
+  const { profile, offerLetterStatus, offerLetterDeletedAt } = useProfile();
+  const isAdmin = useIsAdmin();
   // Only team admins get a list back; for everyone else this fails and the link stays hidden.
   const [pendingLetters, setPendingLetters] = useState<number | null>(null);
   useEffect(() => {
@@ -64,7 +100,9 @@ export default function MyProfile() {
     <Screen back={{ label: 'Home', onPress: () => router.back() }}>
       <Text style={type.h1}>{profile.displayName}</Text>
       <View style={styles.status}>
-        {profile.verified ? (
+        {isAdmin ? (
+          <Text style={type.body}>Team account</Text>
+        ) : profile.verified ? (
           <>
             <VerifiedPill method={profile.verificationMethod} />
             {profile.company && <Text style={type.body}>{profile.company}</Text>}
@@ -80,6 +118,13 @@ export default function MyProfile() {
           </>
         )}
       </View>
+
+      {offerLetterDeletedAt && offerLetterStatus !== 'pending' && (
+        <Text style={[type.small, styles.deleted]}>
+          Your offer letter was deleted on {deletedDate.format(offerLetterDeletedAt.toDate())},
+          after the team reviewed it.{profile.verified ? ' We only kept your company name.' : ''}
+        </Text>
+      )}
 
       <Section
         title="Your stay"
@@ -120,6 +165,28 @@ export default function MyProfile() {
           <Text style={type.body}>Not filled out yet. Matches see this on your profile.</Text>
         )}
       </Section>
+
+      <View style={styles.section}>
+        <Text style={[type.h2, styles.settingsTitle]}>Settings</Text>
+        <Toggle
+          label="Email me when someone messages me"
+          note="At most one email per conversation every few hours. Never includes the message."
+          on={profile.emailAlerts !== false}
+          onChange={(on) => {
+            logEvent('email_alerts_set', { emailAlerts: on });
+            setProfileFlags({ emailAlerts: on }).catch(() => {});
+          }}
+        />
+        <Toggle
+          label="I’ve found housing"
+          note="Hides your profile from matches and stops new people from messaging you. Existing chats keep working."
+          on={profile.foundHousing === true}
+          onChange={(on) => {
+            logEvent('found_housing_set', { foundHousing: on });
+            setProfileFlags({ foundHousing: on }).catch(() => {});
+          }}
+        />
+      </View>
 
       {pendingLetters !== null && (
         <Pressable onPress={() => router.push('/admin')} style={styles.footLink}>
@@ -168,5 +235,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   bio: { marginTop: space.sm },
+  settingsTitle: { marginBottom: space.sm },
+  toggle: { flexDirection: 'row', gap: space.sm, paddingVertical: space.sm },
+  toggleText: { flex: 1, gap: 2 },
+  deleted: { marginTop: -space.sm, marginBottom: space.lg },
   footLink: { marginBottom: space.md },
 });

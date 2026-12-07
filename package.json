@@ -37,6 +37,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build:web": "expo export -p web --clear",
     "typecheck": "tsc --noEmit",
     "emulators": "npm --prefix functions run build && firebase emulators:start --import=./emulator-data --export-on-exit=./emulator-data",
     "lint": "expo lint",
@@ -46,8 +47,9 @@
     "export-events": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/export-events.ts",
     "funnel": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/funnel.ts",
     "delete-test-data": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/delete-test-data.ts",
-    "deploy": "firebase deploy --project prod --only firestore,storage,functions",
-    "publish": "npx eas-cli update --channel production --environment production --clear-cache"
+    "deploy": "firebase deploy --project prod --only firestore,storage,functions,hosting",
+    "publish": "npx eas-cli update --channel production --environment production --clear-cache",
+    "deploy:web": "firebase deploy --project prod --only hosting"
   },
   "private": true
 }

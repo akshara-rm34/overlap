@@ -33,8 +33,12 @@ export const COMPANY_NAMES: Record<string, string> = {
 // uids allowed to review offer letters (Firebase console > Authentication shows each uid).
 // These accounts are also left out of the funnel numbers.
 export const ADMIN_UIDS: string[] = [
-  'ujP3f7wfDfQ7bZ8DAd5QUnXNGRy1', // Akshara
+  'Q9CRCccueBeSFZ2KA2fz7OUkoGU2', // Akshara
 ];
+
+// Events before this date (dry runs, earlier sprints) are left out of the team stats page and the
+// analysis scripts. Set it to the day the current sprint's test starts.
+export const STUDY_START = '2026-11-10';
 
 export const VERIFICATION = {
   codeTtlMinutes: 10,
@@ -42,7 +46,7 @@ export const VERIFICATION = {
   maxSendsPerHour: 3,
 };
 
-// Sprint 4 A/B test. New sign-ups alternate between the two groups.
+// A/B test. Sign-ups are randomized within pairs (see experiment.ts).
 //   required: verify before opening full profiles or messaging (can browse limited match cards)
 //   optional: full access right away; verifying adds a badge
 export const VARIANTS = ['required', 'optional'] as const;
@@ -52,4 +56,10 @@ export type Variant = (typeof VARIANTS)[number];
 export const MATCHING = {
   fullOverlapShare: 0.8, // full = overlap is at least 80% of the shorter stay
   minPartialDays: 14,
+};
+
+// Email alerts (alerts.ts).
+export const ALERTS = {
+  messageCooldownHours: 6, // at most one message email per conversation in this window
+  appUrl: 'https://overlap-cs4261.web.app',
 };

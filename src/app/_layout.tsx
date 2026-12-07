@@ -24,13 +24,19 @@ function RootStack() {
       </Stack.Protected>
       {/* Open to everyone, signed in or not. */}
       <Stack.Screen name="what-we-log" />
+      <Stack.Screen name="sponsors" />
     </Stack>
   );
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
-  if (!fontsLoaded) return <Loading />;
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+  });
+  // If a font fails to load, carry on with the system font instead of spinning forever.
+  if (!fontsLoaded && !fontError) return <Loading />;
 
   return (
     <AuthProvider>

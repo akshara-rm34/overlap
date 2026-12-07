@@ -1,15 +1,24 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { Button } from '@/components/Button';
 import { MatchCard } from '@/components/MatchCard';
 import { Screen } from '@/components/Screen';
+import { TeamHome } from '@/components/TeamHome';
 import { formatRange } from '@/lib/dates';
 import { logEvent, logMatchShown } from '@/lib/events';
 import { useMatches } from '@/lib/matches';
-import { useProfile, type Access } from '@/lib/profile';
+import { setProfileFlags, useProfile, type Access } from '@/lib/profile';
+import { useIsAdmin } from '@/lib/team';
 import { colors, radius, space, type } from '@/lib/theme';
 
 function Notice({
@@ -32,8 +41,10 @@ function Notice({
   );
 }
 
-function MatchList({ city, access }: { city: string; access: Access }) {
+function MatchList({ city, access, alertOn }: { city: string; access: Access; alertOn: boolean }) {
   const matches = useMatches();
+  // Two columns of cards in a laptop browser.
+  const twoColumns = useWindowDimensions().width >= 900;
 
   // search is logged once per visit, after the list loads, so it can include the match count.
   // feed_left records how long the list was open.
@@ -73,6 +84,19 @@ function MatchList({ city, access }: { city: string; access: Access }) {
       <Notice
         title="No matches yet"
         body={`We show people in ${city} whose dates overlap yours by at least 14 days. No one fits yet. New people join all the time, so check back soon. You can also double-check your dates.`}>
+        {alertOn ? (
+          <Text style={type.small}>
+            We’ll email you once when someone in {city} matches your dates.
+          </Text>
+        ) : (
+          <Button
+            title="Email me when a match appears"
+            onPress={() => {
+              logEvent('match_alert_signup', { city });
+              setProfileFlags({ notifyNewMatches: true }).catch(() => {});
+            }}
+          />
+        )}
         <Button
           title="Edit my dates"
           variant="secondary"
@@ -86,9 +110,13 @@ function MatchList({ city, access }: { city: string; access: Access }) {
       <Text style={[type.small, styles.count]}>
         {matches.length} {matches.length === 1 ? 'match' : 'matches'}
       </Text>
-      {matches.map((m) => (
-        <MatchCard key={m.otherUid} match={m} />
-      ))}
+      <View style={twoColumns && styles.grid}>
+        {matches.map((m) => (
+          <View key={m.otherUid} style={twoColumns && styles.gridItem}>
+            <MatchCard match={m} />
+          </View>
+        ))}
+      </View>
     </>
   );
 }
@@ -96,9 +124,7 @@ function MatchList({ city, access }: { city: string; access: Access }) {
 // Home: the matches list. Sends new users through stay details and the checklist first.
 export default function Home() {
   const { profile, offerLetterStatus, checklistSkipped, access, variant } = useProfile();
-
-  if (!profile?.startDate || !profile.endDate || !profile.city) return <Redirect href="/stay" />;
-  if (!profile.checklist && !checklistSkipped) return <Redirect href="/checklist" />;
+  const isAdmin = useIsAdmin();
 
   const headerButtons = (
     <View style={styles.headerButtons}>
@@ -117,6 +143,10 @@ export default function Home() {
     </View>
   );
 
+  if (isAdmin) return <TeamHome />;
+  if (!profile?.startDate || !profile.endDate || !profile.city) return <Redirect href="/stay" />;
+  if (!profile.checklist && !checklistSkipped) return <Redirect href="/checklist" />;
+
   // Banner above the list for anyone who isn't verified yet.
   let banner: React.ReactNode = null;
   if (!profile.verified) {
@@ -127,8 +157,8 @@ export default function Home() {
           title="Offer letter pending review"
           body={
             access === 'full'
-              ? 'You’ll get the Offer letter checked badge once the Overlap team approves it.'
-              : 'You can browse your matches while you wait. Once the team approves your letter, you can open full profiles and send messages.'
+              ? 'Reviews usually take about a day. You’ll get the Offer letter checked badge once the Overlap team approves it.'
+              : 'Reviews usually take about a day. You can browse your matches while you wait. Once the team approves your letter, you can open full profiles and send messages.'
           }
         />
       );
@@ -154,7 +184,7 @@ export default function Home() {
   }
 
   return (
-    <Screen headerRight={headerButtons}>
+    <Screen headerRight={headerButtons} wide>
       <Text style={type.h1}>Roommate matches</Text>
       <Text style={[type.body, styles.sub]}>
         {profile.city} · {formatRange(profile.startDate, profile.endDate)} · Up to $
@@ -169,8 +199,29 @@ export default function Home() {
         </Pressable>
       )}
 
-      {banner}
-      <MatchList city={profile.city} access={access} />
+      {profile.foundHousing ? (
+        <Notice
+          title="You’ve found housing"
+          body="Your profile is hidden from matches and no one new can message you. Your existing conversations still work.">
+          <Button
+            title="I’m still looking"
+            variant="secondary"
+            onPress={() => {
+              logEvent('found_housing_set', { foundHousing: false });
+              setProfileFlags({ foundHousing: false }).catch(() => {});
+            }}
+          />
+        </Notice>
+      ) : (
+        <>
+          {banner}
+          <MatchList
+            city={profile.city}
+            access={access}
+            alertOn={profile.notifyNewMatches === true}
+          />
+        </>
+      )}
     </Screen>
   );
 }
@@ -188,5 +239,7 @@ const styles = StyleSheet.create({
   info: { backgroundColor: colors.blueBg, borderWidth: 1, borderColor: colors.blueBorder },
   spinner: { marginTop: space.xl },
   count: { marginBottom: space.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
+  gridItem: { width: '48%', flexGrow: 1 },
   checklistLink: { marginBottom: space.md },
 });

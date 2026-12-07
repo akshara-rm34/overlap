@@ -3,18 +3,10 @@ import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/https';
 
-import { ADMIN_UIDS } from './config';
+import { requireAdmin } from './admin';
 import { logServerEvent } from './events';
 
 // Team-only. Letters are opened in the Firebase console (Storage), then approved or rejected here.
-
-function requireAdmin(auth: { uid: string } | undefined): string {
-  if (!auth) throw new HttpsError('unauthenticated', 'Please sign in first.');
-  if (!ADMIN_UIDS.includes(auth.uid)) {
-    throw new HttpsError('permission-denied', 'Only the Overlap team can review offer letters.');
-  }
-  return auth.uid;
-}
 
 function requireTargetUid(data: unknown): string {
   const uid = (data as { uid?: unknown })?.uid;
@@ -22,12 +14,16 @@ function requireTargetUid(data: unknown): string {
   return uid;
 }
 
-// Deletes everything the user uploaded, not just the latest file.
+// Deletes everything the user uploaded, not just the latest file, then saves when it happened
+// so the app can show the user a dated "your letter was deleted" note.
 async function deleteLetters(uid: string) {
   try {
     await getStorage()
       .bucket()
       .deleteFiles({ prefix: `offerLetters/${uid}/` });
+    await getFirestore()
+      .doc(`private/${uid}`)
+      .set({ offerLetterDeletedAt: FieldValue.serverTimestamp() }, { merge: true });
   } catch (err) {
     logger.error('deleteLetters failed', { uid, err: String(err) });
   }

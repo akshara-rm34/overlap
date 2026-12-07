@@ -19,6 +19,9 @@ export default function Welcome() {
               What we log
             </Text>
           </Text>
+          <Text style={[type.link, styles.sponsor]} onPress={() => router.push('/sponsors')}>
+            For employers and career centers
+          </Text>
         </>
       }>
       <View style={styles.top}>
@@ -35,4 +38,5 @@ const styles = StyleSheet.create({
   top: { flex: 1, justifyContent: 'center' },
   title: { marginBottom: space.sm },
   note: { textAlign: 'center', marginTop: space.md, lineHeight: 18 },
+  sponsor: { textAlign: 'center', marginTop: space.sm },
 });
